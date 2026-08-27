@@ -1,0 +1,520 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Panel de Estado de Personal</title>
+<style>
+  :root{
+    --bg: #14181b;
+    --panel: #1c2226;
+    --panel-2: #222a2f;
+    --line: #2e373c;
+    --text: #e9edee;
+    --text-dim: #96a3a8;
+    --yellow: #f2b705;
+    --yellow-dim: #7a5e08;
+    --green: #3fae5b;
+    --green-bg: rgba(63,174,91,0.14);
+    --amber: #e0a92c;
+    --amber-bg: rgba(224,169,44,0.14);
+    --red: #e0533f;
+    --red-bg: rgba(224,83,63,0.14);
+    --grey: #6b7680;
+    --grey-bg: rgba(107,118,128,0.14);
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family: 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  .stripe{
+    height:6px;
+    background: repeating-linear-gradient(45deg, var(--yellow) 0 18px, #1a1a1a 18px 36px);
+  }
+  header{
+    padding: 20px 28px 16px;
+    border-bottom: 1px solid var(--line);
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;
+  }
+  header h1{
+    margin:0; font-size:20px; letter-spacing:0.02em; font-weight:700;
+  }
+  header .sub{ color:var(--text-dim); font-size:12.5px; margin-top:4px; }
+  .stats{ display:flex; gap:10px; flex-wrap:wrap; }
+  .stat{
+    background:var(--panel); border:1px solid var(--line); border-radius:8px;
+    padding:8px 12px; min-width:74px; text-align:center;
+  }
+  .stat .n{ font-size:18px; font-weight:700; }
+  .stat .l{ font-size:10px; color:var(--text-dim); text-transform:uppercase; letter-spacing:0.06em; margin-top:2px;}
+  .toolbar{
+    padding:14px 28px; display:flex; gap:10px; flex-wrap:wrap; align-items:center;
+    border-bottom:1px solid var(--line);
+  }
+  input[type=text], select{
+    background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:8px 10px; border-radius:6px; font-size:13px;
+  }
+  input[type=text]{ min-width:220px; }
+  button{
+    background:var(--yellow); color:#1a1a1a; border:none; padding:8px 14px;
+    border-radius:6px; font-weight:700; font-size:13px; cursor:pointer;
+  }
+  button.secondary{
+    background:transparent; color:var(--text); border:1px solid var(--line);
+    font-weight:500;
+  }
+  button.danger{ background:var(--red); color:#fff; }
+  button:hover{ filter:brightness(1.08); }
+  .content{ padding:18px 28px 60px; }
+  .cards{ display:flex; flex-direction:column; gap:10px; }
+  .card{
+    background:var(--panel); border:1px solid var(--line); border-radius:10px;
+    padding:14px 16px;
+  }
+  .card-top{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;
+    cursor:pointer;
+  }
+  .who{ display:flex; gap:12px; align-items:flex-start; }
+  .item-num{
+    background:var(--panel-2); color:var(--yellow); font-weight:700; font-size:11px;
+    border-radius:6px; width:20px; height:20px; display:flex; align-items:center; justify-content:center;
+    flex-shrink:0; position:absolute; top:-6px; left:-6px; border:1px solid var(--panel);
+    z-index:2;
+  }
+  .avatar-wrap{ position:relative; flex-shrink:0; }
+  .avatar{
+    width:52px; height:52px; border-radius:12px; background:var(--panel-2);
+    border:1px solid var(--line); display:flex; align-items:center; justify-content:center;
+    overflow:hidden;
+  }
+  .avatar svg{ width:44px; height:44px; }
+  .who .name{ font-weight:700; font-size:14.5px; }
+  .who .meta{ color:var(--text-dim); font-size:12px; margin-top:2px; }
+  .badges{ display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+  .badge{
+    font-size:10.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.03em;
+    padding:4px 8px; border-radius:20px; white-space:nowrap;
+  }
+  .b-aprobado{ color:var(--green); background:var(--green-bg); }
+  .b-prog{ color:var(--amber); background:var(--amber-bg); }
+  .b-pendiente{ color:var(--grey); background:var(--grey-bg); }
+  .b-desaprobado, .b-apto-no{ color:var(--red); background:var(--red-bg); }
+  .b-apto{ color:var(--green); background:var(--green-bg); }
+  .chev{ color:var(--text-dim); font-size:13px; margin-left:6px; user-select:none; }
+  .detail{ display:none; margin-top:14px; border-top:1px solid var(--line); padding-top:14px; }
+  .detail.open{ display:block; }
+  .grid{
+    display:grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap:10px 14px;
+  }
+  .field label{
+    display:block; font-size:10px; color:var(--text-dim); text-transform:uppercase;
+    letter-spacing:0.05em; margin-bottom:4px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; background:var(--panel-2); border:1px solid var(--line); color:var(--text);
+    padding:7px 8px; border-radius:6px; font-size:13px; font-family:inherit;
+  }
+  .field textarea{ resize:vertical; min-height:38px; }
+  .status-select.st-aprobado{ color:var(--green); border-color:var(--green); }
+  .status-select.st-prog{ color:var(--amber); border-color:var(--amber); }
+  .status-select.st-pendiente{ color:var(--text); }
+  .status-select.st-desaprobado{ color:var(--red); border-color:var(--red); }
+  .status-select.st-na{ color:var(--text-dim); }
+  .full{ grid-column: 1 / -1; }
+  .card-actions{ display:flex; justify-content:flex-end; gap:8px; margin-top:12px; }
+  .empty{ text-align:center; color:var(--text-dim); padding:40px 0; font-size:13px; }
+  .saved-flag{
+    font-size:11px; color:var(--text-dim); display:flex; align-items:center; gap:6px;
+  }
+  .dot{ width:7px; height:7px; border-radius:50%; background:var(--green); }
+  footer{ padding:14px 28px; color:var(--text-dim); font-size:11px; border-top:1px solid var(--line); }
+</style>
+</head>
+<body>
+
+<div class="stripe"></div>
+<header>
+  <div>
+    <h1>PANEL DE ESTADO DE PERSONAL — INDUCCIÓN Y CERTIFICACIONES</h1>
+    <div class="sub" id="clientLabel">Edata · Seguimiento de exámenes médicos, cursos y documentación por trabajador</div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<div class="toolbar">
+  <input type="text" id="search" placeholder="Buscar por nombre, DNI o cargo...">
+  <select id="filterField">
+    <option value="">Filtrar por campo...</option>
+    <option value="EMO">EMO</option>
+    <option value="Induccion">Inducción y orientación básica</option>
+    <option value="Altura">Trabajos en altura</option>
+    <option value="Bloqueo">Bloqueo de energía</option>
+    <option value="HerrManuales">Herramientas manuales y poder</option>
+    <option value="HerrCriticas">Herramientas críticas</option>
+    <option value="IPERC">IPERC</option>
+  </select>
+  <select id="filterValue">
+    <option value="">Cualquier estado</option>
+    <option value="APROBADO">APROBADO</option>
+    <option value="PROG">PROG</option>
+    <option value="PENDIENTE">PENDIENTE</option>
+    <option value="DESAPROBADO">DESAPROBADO</option>
+    <option value="">N/A</option>
+  </select>
+  <button class="secondary" id="expandAll">Expandir todo</button>
+  <button class="secondary" id="collapseAll">Colapsar todo</button>
+  <button id="addBtn">+ Añadir trabajador</button>
+  <span style="flex:1"></span>
+  <span class="saved-flag" id="savedFlag"><span class="dot"></span> Guardado</span>
+</div>
+
+<div class="content">
+  <div class="cards" id="cards"></div>
+  <div class="empty" id="emptyMsg" style="display:none;">No se encontraron trabajadores con ese filtro.</div>
+</div>
+
+<footer>Los datos de este panel se guardan de forma compartida: cualquier persona que abra este panel puede verlos y editarlos.</footer>
+
+<script>
+const STORAGE_KEY = 'panel-personal:records';
+
+const STATUS_FIELDS = [
+  {key:'induccion', label:'Inducción y orientación básica'},
+  {key:'altura', label:'Trabajos en ALTURA'},
+  {key:'bloqueo', label:'BLOQUEO de energía'},
+  {key:'herrManuales', label:'Herramientas manuales y poder'},
+  {key:'herrCriticas', label:'Herramientas críticas'},
+  {key:'iperc', label:'IPERC'},
+];
+
+const STATUS_OPTIONS = ['', 'PENDIENTE', 'PROG', 'APROBADO', 'DESAPROBADO'];
+
+const seedData = [
+  {item:1, empresa:'Edata', nombre:'JOSUE ISRAEL ZURITA BECERRA', dni:'47967511', cargo:'TECNICO TELECOMUNICACIONES', celular:'980781510', correo:'christo260424@gmail.com', emo:'APTO', fecha:'14/08/26', lugar:'PIURA', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'APROBADO', altura:'APROBADO', bloqueo:'PROG', herrManuales:'PROG', herrCriticas:'APROBADO', iperc:'APROBADO', observaciones:'EMO AGENDADO 14-08 (TRUJILLO) / CURSOS AGENDADOS'},
+  {item:2, empresa:'Edata', nombre:'FRANZ BRAYAN CAPCHA PULIDO', dni:'74655223', cargo:'TECNICO TELECOMUNICACIONES', celular:'967491794', correo:'fbcapu12@gmail.com', emo:'PROG', fecha:'', lugar:'ANCASH', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'APROBADO', altura:'', bloqueo:'PROG', herrManuales:'PROG', herrCriticas:'', iperc:'', observaciones:'NO PODRA LLEVAR CURSOS ONLINE MIENTRAS ESTE EN MINA'},
+  {item:3, empresa:'Edata', nombre:'RAMSAY REÁTEGUI ORTIZ', dni:'10267066', cargo:'SUPERVISOR TELECOMUNICACIONES', celular:'999317929', correo:'rreategui@electrodata.com.pe', emo:'PENDIENTE', fecha:'18/08/26', lugar:'LIMA', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'APROBADO', altura:'APROBADO', bloqueo:'PROG', herrManuales:'PROG', herrCriticas:'APROBADO', iperc:'APROBADO', observaciones:'EMO AGENDADO 18-08 / CURSOS AGENDADOS'},
+  {item:4, empresa:'Edata', nombre:'GHANIER MARINO MIRANDA REYES', dni:'18124747', cargo:'SUPERVISOR TELECOMUNICACIONES', celular:'976 359 749', correo:'gmiranda@electrodata.com.pe', emo:'APTO', fecha:'14/08/26', lugar:'TRUJILLO', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'APROBADO', altura:'APROBADO', bloqueo:'PROG', herrManuales:'PROG', herrCriticas:'APROBADO', iperc:'APROBADO', observaciones:'EMO AGENDADO 14-08 / CURSOS AGENDADOS'},
+  {item:5, empresa:'Edata', nombre:'MANUEL RICARDO CASTRO SHAPIAMA', dni:'80229729', cargo:'TECNICO TELECOMUNICACIONES', celular:'970 759 290', correo:'mcastro@electrodata.com.pe', emo:'APTO', fecha:'14/08/26', lugar:'LIMA', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'APROBADO', altura:'APROBADO', bloqueo:'PROG', herrManuales:'PROG', herrCriticas:'17/08 - inasistencia', iperc:'23/08 Inasistencia', observaciones:'NO SUBIRA A UM RAURA'},
+  {item:6, empresa:'Edata', nombre:'JAVIER ALEX QUISPE ALMERCO', dni:'42720182', cargo:'INGENIERO DE SEGURIDAD', celular:'970 597 269', correo:'javier.quispe@cip.org.pe', emo:'APTO', fecha:'18/08/26', lugar:'LIMA', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'APROBADO', altura:'', bloqueo:'', herrManuales:'', iperc:'23/08 Inasistencia', herrCriticas:'APROBADO', observaciones:''},
+  {item:7, empresa:'Edata', nombre:'JORGE LUIS BRAYAN CHAMBI PEÑARANDA', dni:'47437114', cargo:'TECNICO TELECOMUNICACIONES + CONDUCTOR', celular:'982 732 731', correo:'joluchampe@gmail.com', emo:'APTO', fecha:'19/08/26', lugar:'LIMA', sctr:'', oc:'7700017999', personal2:'PEND', induccion:'DESAPROBADO', altura:'', bloqueo:'', herrManuales:'', herrCriticas:'APROBADO', iperc:'APROBADO', observaciones:'CURSO INDUCCION Y ORIENTACION BASICA DESAPROBADO'},
+  {item:8, empresa:'Edata', nombre:'ERICK JEANPIER PALACIOS CUEVA', dni:'71298874', cargo:'TECNICO TELECOMUNICACIONES', celular:'959 476 002', correo:'', emo:'PENDIENTE', fecha:'', lugar:'', sctr:'', oc:'7700017999', personal2:'', induccion:'', altura:'', bloqueo:'', herrManuales:'', herrCriticas:'', iperc:'', observaciones:''},
+  {item:9, empresa:'Edata', nombre:'EINER JULIAN HERRERA COLLANTES', dni:'73853676', cargo:'TECNICO TELECOMUNICACIONES', celular:'985 601 942', correo:'', emo:'PENDIENTE', fecha:'', lugar:'', sctr:'', oc:'7700017999', personal2:'', induccion:'', altura:'', bloqueo:'', herrManuales:'', herrCriticas:'', iperc:'', observaciones:''},
+];
+
+let records = [];
+let expandedIds = new Set();
+
+function badgeClass(val){
+  if(!val) return 'b-pendiente';
+  const v = val.toUpperCase();
+  if(v.includes('APROBADO') && !v.includes('DESAPROBADO')) return 'b-aprobado';
+  if(v.includes('DESAPROBADO')) return 'b-desaprobado';
+  if(v.includes('PROG')) return 'b-prog';
+  if(v.includes('PENDIENTE')) return 'b-pendiente';
+  return 'b-pendiente';
+}
+function emoBadgeClass(val){
+  if(!val) return 'b-pendiente';
+  const v = val.toUpperCase();
+  if(v === 'APTO') return 'b-apto';
+  if(v === 'PROG') return 'b-prog';
+  return 'b-pendiente';
+}
+function hashStr(s){
+  let h = 0;
+  for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i)) | 0; }
+  return Math.abs(h);
+}
+
+function overallColor(rec){
+  const vals = STATUS_FIELDS.map(f=>(rec[f.key]||''));
+  const anyDesaprobado = vals.some(v=>v.toUpperCase().includes('DESAPROBADO'));
+  const allDone = vals.every(v=>v.toUpperCase().includes('APROBADO') && !v.toUpperCase().includes('DESAPROBADO'));
+  if(anyDesaprobado) return '#e0533f';
+  if(allDone) return '#3fae5b';
+  if(vals.some(v=>v.toUpperCase().includes('PROG'))) return '#e0a92c';
+  return '#6b7680';
+}
+
+function minerSVG(rec){
+  const helmet = overallColor(rec);
+  const seed = hashStr(rec.nombre || rec.id || 'x');
+  const skinTones = ['#e8b98c', '#c98d5e', '#8d5a34', '#f2cfa0', '#a86c40'];
+  const skin = skinTones[seed % skinTones.length];
+  const hasMustache = (seed >> 2) % 2 === 0;
+  const hasGlasses = (seed >> 3) % 3 === 0;
+  const mustache = hasMustache ? `<path d="M23 33c2-2 5-3 9-3s7 1 9 3c-3 1-6 0.5-9 0.5s-6 0.5-9-0.5z" fill="#3a2a1a"/>` : '';
+  const glasses = hasGlasses
+    ? `<rect x="19" y="24" width="10" height="6" rx="2" fill="#dff1ff" opacity="0.85" stroke="#2b2b2b" stroke-width="1"/>
+       <rect x="31" y="24" width="10" height="6" rx="2" fill="#dff1ff" opacity="0.85" stroke="#2b2b2b" stroke-width="1"/>
+       <line x1="29" y1="27" x2="31" y2="27" stroke="#2b2b2b" stroke-width="1"/>`
+    : `<circle cx="24" cy="27" r="1.6" fill="#2b2b2b"/><circle cx="36" cy="27" r="1.6" fill="#2b2b2b"/>`;
+  return `
+    <svg viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg">
+      <!-- face -->
+      <ellipse cx="30" cy="34" rx="14" ry="15" fill="${skin}"/>
+      <!-- ears -->
+      <circle cx="17" cy="34" r="3" fill="${skin}"/>
+      <circle cx="43" cy="34" r="3" fill="${skin}"/>
+      <!-- neck / vest -->
+      <rect x="20" y="46" width="20" height="10" rx="3" fill="#f2b705"/>
+      <rect x="24" y="46" width="12" height="10" fill="${skin}" opacity="0.001"/>
+      <path d="M22 48 l8 6 l8 -6" stroke="#1a1a1a" stroke-width="2" fill="none" opacity="0.4"/>
+      <!-- eyes / glasses -->
+      ${glasses}
+      <!-- mustache -->
+      ${mustache}
+      <!-- smile -->
+      <path d="M25 37c2 2 8 2 10 0" stroke="#3a2a1a" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+      <!-- helmet -->
+      <path d="M13 26c0-10 8-17 17-17s17 7 17 17c0 2-1 3-3 3H16c-2 0-3-1-3-3z" fill="${helmet}"/>
+      <rect x="10" y="26" width="40" height="5" rx="2.5" fill="${helmet}"/>
+      <!-- headlamp -->
+      <circle cx="30" cy="21" r="4.2" fill="#ffe27a" stroke="#8a6d00" stroke-width="1"/>
+      <circle cx="30" cy="21" r="1.6" fill="#fff8d6"/>
+    </svg>
+  `;
+}
+
+function statusSelectClass(val){
+  if(!val) return 'st-na';
+  const v = val.toUpperCase();
+  if(v.includes('APROBADO') && !v.includes('DESAPROBADO')) return 'st-aprobado';
+  if(v.includes('DESAPROBADO')) return 'st-desaprobado';
+  if(v.includes('PROG')) return 'st-prog';
+  if(v.includes('PENDIENTE')) return 'st-pendiente';
+  return 'st-na';
+}
+
+async function loadRecords(){
+  try{
+    const res = await window.storage.get(STORAGE_KEY, true);
+    if(res && res.value){
+      records = JSON.parse(res.value);
+      return;
+    }
+  }catch(e){
+    console.log('No hay datos guardados aun, se usara la data inicial.', e);
+  }
+  records = seedData.map(r => ({...r, id: 'r'+r.item}));
+  await saveRecords();
+}
+
+async function saveRecords(){
+  const flag = document.getElementById('savedFlag');
+  try{
+    await window.storage.set(STORAGE_KEY, JSON.stringify(records), true);
+    if(flag){ flag.style.opacity = '1'; }
+  }catch(e){
+    console.error('Error guardando', e);
+    if(flag){ flag.innerHTML = '<span class="dot" style="background:var(--red)"></span> Error al guardar'; }
+  }
+}
+
+function computeStats(){
+  const total = records.length;
+  let ok = 0, prog = 0, pend = 0, no = 0;
+  records.forEach(r=>{
+    const vals = STATUS_FIELDS.map(f=>r[f.key]||'');
+    const anyDesaprobado = vals.some(v=>v.toUpperCase().includes('DESAPROBADO'));
+    const allDone = vals.every(v=>v.toUpperCase().includes('APROBADO') && !v.toUpperCase().includes('DESAPROBADO'));
+    if(anyDesaprobado) no++;
+    else if(allDone) ok++;
+    else if(vals.some(v=>v.toUpperCase().includes('PROG'))) prog++;
+    else pend++;
+  });
+  return {total, ok, prog, pend, no};
+}
+
+function renderStats(){
+  const s = computeStats();
+  document.getElementById('stats').innerHTML = `
+    <div class="stat"><div class="n">${s.total}</div><div class="l">Total</div></div>
+    <div class="stat"><div class="n" style="color:var(--green)">${s.ok}</div><div class="l">Completos</div></div>
+    <div class="stat"><div class="n" style="color:var(--amber)">${s.prog}</div><div class="l">En progreso</div></div>
+    <div class="stat"><div class="n" style="color:var(--grey)">${s.pend}</div><div class="l">Pendientes</div></div>
+    <div class="stat"><div class="n" style="color:var(--red)">${s.no}</div><div class="l">Desaprobados</div></div>
+  `;
+}
+
+function matchesFilters(r){
+  const q = document.getElementById('search').value.trim().toLowerCase();
+  if(q){
+    const hay = `${r.nombre} ${r.dni} ${r.cargo}`.toLowerCase();
+    if(!hay.includes(q)) return false;
+  }
+  const field = document.getElementById('filterField').value;
+  const value = document.getElementById('filterValue').value;
+  if(field){
+    const map = {EMO:'emo', Induccion:'induccion', Altura:'altura', Bloqueo:'bloqueo', HerrManuales:'herrManuales', HerrCriticas:'herrCriticas', IPERC:'iperc'};
+    const key = map[field];
+    const rv = (r[key]||'').toUpperCase();
+    if(value === ''){
+      if(rv !== '') return false;
+    } else {
+      if(!rv.includes(value)) return false;
+    }
+  }
+  return true;
+}
+
+function fieldRow(rec, key, label, isStatus){
+  const val = rec[key] || '';
+  if(isStatus){
+    const opts = STATUS_OPTIONS.map(o=>`<option value="${o}" ${o===val?'selected':''}>${o===''?'N/A':o}</option>`).join('');
+    return `
+      <div class="field">
+        <label>${label}</label>
+        <select class="status-select ${statusSelectClass(val)}" data-id="${rec.id}" data-key="${key}">${opts}</select>
+      </div>`;
+  }
+  return `
+    <div class="field">
+      <label>${label}</label>
+      <input type="text" data-id="${rec.id}" data-key="${key}" value="${(val||'').replace(/"/g,'&quot;')}">
+    </div>`;
+}
+
+function renderCards(){
+  const cardsEl = document.getElementById('cards');
+  const filtered = records.filter(matchesFilters);
+  document.getElementById('emptyMsg').style.display = filtered.length ? 'none' : 'block';
+
+  cardsEl.innerHTML = filtered.map(rec=>{
+    const open = expandedIds.has(rec.id);
+    const badges = STATUS_FIELDS.map(f=>{
+      const v = rec[f.key]||'';
+      if(!v) return '';
+      return `<span class="badge ${badgeClass(v)}" title="${f.label}">${f.label.split(' ')[0]}: ${v}</span>`;
+    }).join('');
+    return `
+    <div class="card" data-card-id="${rec.id}">
+      <div class="card-top" data-toggle="${rec.id}">
+        <div class="who">
+          <div class="avatar-wrap">
+            <div class="item-num">${rec.item}</div>
+            <div class="avatar">${minerSVG(rec)}</div>
+          </div>
+          <div>
+            <div class="name">${rec.nombre}</div>
+            <div class="meta">${rec.cargo} · DNI ${rec.dni} · ${rec.celular||'sin celular'}</div>
+          </div>
+        </div>
+        <div class="badges">
+          <span class="badge ${emoBadgeClass(rec.emo)}">EMO: ${rec.emo||'—'}</span>
+          ${badges}
+          <span class="chev">${open?'▲':'▼'}</span>
+        </div>
+      </div>
+      <div class="detail ${open?'open':''}">
+        <div class="grid">
+          ${fieldRow(rec,'empresa','Empresa')}
+          ${fieldRow(rec,'nombre','Nombre y Apellidos')}
+          ${fieldRow(rec,'dni','DNI')}
+          ${fieldRow(rec,'cargo','Cargo')}
+          ${fieldRow(rec,'celular','Celular')}
+          ${fieldRow(rec,'correo','Correo')}
+          ${fieldRow(rec,'lugar','Lugar')}
+          ${fieldRow(rec,'fecha','Fecha')}
+          ${fieldRow(rec,'sctr','SCTR')}
+          ${fieldRow(rec,'oc','OC')}
+          ${fieldRow(rec,'personal2','2 Personal')}
+          ${fieldRow(rec,'emo','EMO', true)}
+          ${STATUS_FIELDS.map(f=>fieldRow(rec, f.key, f.label, true)).join('')}
+          <div class="field full">
+            <label>Observaciones</label>
+            <textarea data-id="${rec.id}" data-key="observaciones">${rec.observaciones||''}</textarea>
+          </div>
+        </div>
+        <div class="card-actions">
+          <button class="danger" data-delete="${rec.id}">Eliminar</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  attachCardEvents();
+}
+
+function attachCardEvents(){
+  document.querySelectorAll('[data-toggle]').forEach(el=>{
+    el.addEventListener('click', (e)=>{
+      const id = el.getAttribute('data-toggle');
+      if(expandedIds.has(id)) expandedIds.delete(id);
+      else expandedIds.add(id);
+      renderCards();
+    });
+  });
+  document.querySelectorAll('input[data-id], select[data-id], textarea[data-id]').forEach(el=>{
+    el.addEventListener('click', e=>e.stopPropagation());
+    const evt = el.tagName === 'SELECT' ? 'change' : 'blur';
+    el.addEventListener(evt, async ()=>{
+      const id = el.getAttribute('data-id');
+      const key = el.getAttribute('data-key');
+      const rec = records.find(r=>r.id===id);
+      if(!rec) return;
+      rec[key] = el.value;
+      await saveRecords();
+      renderStats();
+      if(el.tagName === 'SELECT'){
+        el.className = 'status-select ' + statusSelectClass(el.value);
+        renderCards();
+      }
+    });
+  });
+  document.querySelectorAll('[data-delete]').forEach(el=>{
+    el.addEventListener('click', async (e)=>{
+      e.stopPropagation();
+      const id = el.getAttribute('data-delete');
+      if(!confirm('¿Eliminar este trabajador del panel?')) return;
+      records = records.filter(r=>r.id!==id);
+      await saveRecords();
+      renderStats();
+      renderCards();
+    });
+  });
+}
+
+async function addWorker(){
+  const nextItem = records.length ? Math.max(...records.map(r=>r.item)) + 1 : 1;
+  const id = 'r'+Date.now();
+  records.push({
+    id, item: nextItem, empresa:'Edata', nombre:'NUEVO TRABAJADOR', dni:'', cargo:'', celular:'', correo:'',
+    emo:'', fecha:'', lugar:'', sctr:'', oc:'', personal2:'',
+    induccion:'', altura:'', bloqueo:'', herrManuales:'', herrCriticas:'', iperc:'', observaciones:''
+  });
+  expandedIds.add(id);
+  await saveRecords();
+  renderStats();
+  renderCards();
+  const card = document.querySelector(`[data-card-id="${id}"]`);
+  if(card) card.scrollIntoView({behavior:'smooth', block:'center'});
+}
+
+document.getElementById('search').addEventListener('input', renderCards);
+document.getElementById('filterField').addEventListener('change', renderCards);
+document.getElementById('filterValue').addEventListener('change', renderCards);
+document.getElementById('addBtn').addEventListener('click', addWorker);
+document.getElementById('expandAll').addEventListener('click', ()=>{
+  records.forEach(r=>expandedIds.add(r.id));
+  renderCards();
+});
+document.getElementById('collapseAll').addEventListener('click', ()=>{
+  expandedIds.clear();
+  renderCards();
+});
+
+(async function init(){
+  await loadRecords();
+  renderStats();
+  renderCards();
+})();
+</script>
+</body>
+</html>
